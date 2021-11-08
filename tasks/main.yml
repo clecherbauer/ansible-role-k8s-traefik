@@ -1,0 +1,30 @@
+---
+- name: set and update helm repos
+  shell: |
+    helm init
+    helm repo add traefik https://helm.traefik.io/traefik
+    helm repo update
+
+- name: check if traefik is already installed
+  shell: |
+    helm ls | grep traefik | wc -l
+  register: traefik_installed
+
+- name: install traefik
+  shell: |
+    helm install traefik traefik/traefik
+  when: traefik_installed.stdout != "1"
+
+- name: install cert-manager
+  shell: |
+    kubectl apply -f https://github.com/jetstack/cert-manager/releases/download/v1.3.1/cert-manager.yaml
+
+- name: copy letsencrypt cluster issuer definition
+  template:
+    src: letsencrypt.j2
+    dest: /tmp/letsencrypt-issuer.yaml
+
+- name: apply letsencrypt cluster issuer definition
+  shell: |
+    kubectl apply -f /tmp/letsencrypt-issuer.yaml
+
