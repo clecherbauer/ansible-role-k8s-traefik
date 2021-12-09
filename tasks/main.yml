@@ -10,21 +10,31 @@
     helm ls | grep traefik | wc -l
   register: traefik_installed
 
+- name: copy traefik chart values file
+  template:
+    src: traefik-chart-values.j2
+    dest: /tmp/traefik-chart-values.yaml
+
 - name: install traefik
   shell: |
-    helm install traefik traefik/traefik
+    helm install -f /tmp/traefik-chart-values.yaml traefik traefik/traefik
   when: traefik_installed.stdout != "1"
 
 - name: install cert-manager
   shell: |
     kubectl apply -f https://github.com/jetstack/cert-manager/releases/download/v1.3.1/cert-manager.yaml
 
+- name: wait until cert-manager is running
+  shell: |
+    kubectl rollout status deployment -n cert-manager cert-manager-cainjector
+    kubectl rollout status deployment -n cert-manager cert-manager-webhook
+    kubectl rollout status deployment -n cert-manager cert-manager
+
 - name: copy letsencrypt cluster issuer definition
   template:
-    src: letsencrypt.j2
+    src: letsencrypt-issuer.j2
     dest: /tmp/letsencrypt-issuer.yaml
 
 - name: apply letsencrypt cluster issuer definition
   shell: |
     kubectl apply -f /tmp/letsencrypt-issuer.yaml
-
