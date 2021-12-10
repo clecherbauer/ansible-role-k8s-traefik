@@ -1,24 +1,4 @@
 ---
-- name: set and update helm repos
-  shell: |
-    helm init
-    helm repo add traefik https://helm.traefik.io/traefik
-    helm repo update
-
-- name: check if traefik is already installed
-  shell: |
-    helm ls | grep traefik | wc -l
-  register: traefik_installed
-
-- name: copy traefik chart values file
-  template:
-    src: traefik-chart-values.j2
-    dest: /tmp/traefik-chart-values.yaml
-
-- name: install traefik
-  shell: |
-    helm install -f /tmp/traefik-chart-values.yaml traefik traefik/traefik
-  when: traefik_installed.stdout != "1"
 
 - name: install cert-manager
   shell: |
@@ -32,9 +12,40 @@
 
 - name: copy letsencrypt cluster issuer definition
   template:
-    src: letsencrypt-issuer.j2
-    dest: /tmp/letsencrypt-issuer.yaml
+    src: cert-issuers.j2
+    dest: /tmp/cert-issuers.yaml
 
 - name: apply letsencrypt cluster issuer definition
   shell: |
-    kubectl apply -f /tmp/letsencrypt-issuer.yaml
+    kubectl apply -f /tmp/cert-issuers.yaml
+
+
+- name: set and update helm repos
+  shell: |
+    helm init
+    helm repo add traefik https://helm.traefik.io/traefik
+    helm repo update
+
+- name: check if traefik is already installed
+  shell: |
+    helm ls --namespace=traefik | grep traefik | wc -l
+  register: traefik_installed
+
+- name: copy traefik chart values file
+  template:
+    src: traefik-chart-values.j2
+    dest: /tmp/traefik-chart-values.yaml
+
+- name: install traefik
+  shell: |
+    helm install --namespace=traefik --create-namespace -f /tmp/traefik-chart-values.yaml traefik traefik/traefik
+  when: traefik_installed.stdout != "1"
+
+- name: copy traefik dashboard ingress definition
+  template:
+    src: traefik-dashboard-ingress.j2
+    dest: /tmp/traefik-dashboard-ingress.yaml
+
+- name: apply traefik dashboard ingress definition
+  shell: |
+    kubectl apply -f /tmp/traefik-dashboard-ingress.yaml -n traefik

@@ -1,5 +1,6 @@
 k8s_traefik_letsencrypt_acme_mail: "no@emai.com"
 k8s_traefik_host: 'hostname'
 k8s_traefik_loadbalancer_ip: 127.0.0.1
-k8s_traefik_dashboard_name: dashboard
-k82_traefik_dashboard_user: YWRtaW46JGFwcjEkRFBUQWpBYTUkSi93UW05SGRTMTE1LmVzdU5YbXN2Lw==
+k8s_traefik_dashboard_name: traefik
+# base64 encoded htpasswd
+k8s_traefik_dashboard_user: YWRtaW46JGFwcjEkRFBUQWpBYTUkSi93UW05SGRTMTE1LmVzdU5YbXN2Lw==
